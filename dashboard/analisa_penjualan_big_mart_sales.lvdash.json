@@ -1,0 +1,894 @@
+{
+  "datasets": [
+    {
+      "name": "sales_silver",
+      "displayName": "Sales Detail (Silver)",
+      "config": {
+        "source": "SELECT b.item_identifier, b.item_type, b.item_fat_content, b.outlet_type,\n       f.outlet_size AS outlet_size, b.outlet_location_type, b.outlet_identifier,\n       b.outlet_establishment_year, b.outlet_age, b.item_mrp, b.item_outlet_sales\nFROM workspace.sales_analysis.big_sales_data_silver b JOIN (\n  SELECT outlet_identifier, MAX_BY(outlet_size, cnt) AS outlet_size\n  FROM (\n    SELECT outlet_identifier, outlet_size, COUNT(*) AS cnt\n    FROM workspace.sales_analysis.big_sales_data_silver\n    GROUP BY outlet_identifier, outlet_size\n  )\n  GROUP BY outlet_identifier\n) f ON b.outlet_identifier = f.outlet_identifier",
+        "measures": [
+          {
+            "name": "total_sales",
+            "expr": "SUM(item_outlet_sales)",
+            "format": {
+              "type": "number",
+              "abbreviation": "compact"
+            },
+            "synonyms": [
+              "penjualan",
+              "revenue"
+            ]
+          },
+          {
+            "name": "unique_items",
+            "expr": "COUNT(DISTINCT item_identifier)"
+          },
+          {
+            "name": "unique_outlets",
+            "expr": "COUNT(DISTINCT outlet_identifier)"
+          },
+          {
+            "name": "avg_sales_per_item",
+            "expr": "SUM(item_outlet_sales) / COUNT(DISTINCT item_identifier)",
+            "format": {
+              "type": "number",
+              "abbreviation": "compact"
+            }
+          },
+          {
+            "name": "avg_item_mrp",
+            "expr": "AVG(item_mrp)",
+            "format": {
+              "type": "number",
+              "abbreviation": "compact"
+            }
+          },
+          {
+            "name": "transaction_count",
+            "expr": "COUNT(1)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Detail penjualan Big Mart (silver layer) untuk dashboard analisa sales",
+        "dimensions": [
+          {
+            "expr": "item_type"
+          },
+          {
+            "expr": "item_fat_content"
+          },
+          {
+            "expr": "outlet_type"
+          },
+          {
+            "expr": "outlet_size"
+          },
+          {
+            "expr": "outlet_location_type"
+          },
+          {
+            "expr": "outlet_identifier"
+          },
+          {
+            "expr": "outlet_establishment_year"
+          },
+          {
+            "expr": "outlet_age"
+          }
+        ]
+      }
+    },
+    {
+      "name": "top_item_types",
+      "displayName": "Top 10 Item Types",
+      "config": {
+        "source": "SELECT item_type, ROUND(SUM(item_outlet_sales), 2) AS total_sales FROM workspace.sales_analysis.big_sales_data_silver GROUP BY item_type ORDER BY total_sales DESC LIMIT 10",
+        "measures": [
+          {
+            "name": "total_sales",
+            "expr": "SUM(total_sales)",
+            "format": {
+              "type": "number",
+              "abbreviation": "compact"
+            },
+            "synonyms": [
+              "penjualan"
+            ]
+          }
+        ],
+        "version": "1.1",
+        "comment": "Top 10 kategori item berdasarkan total penjualan",
+        "dimensions": [
+          {
+            "expr": "item_type"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "9cdc5540",
+      "displayName": "Page 1",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_total_sales",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "measure(total_sales)",
+                      "expression": "MEASURE(`total_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Penjualan"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_sales)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_outlets",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "measure(unique_outlets)",
+                      "expression": "MEASURE(`unique_outlets`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Jumlah Outlet"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(unique_outlets)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_items",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "measure(unique_items)",
+                      "expression": "MEASURE(`unique_items`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Jumlah Item Unik"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(unique_items)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_sales",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "measure(avg_sales_per_item)",
+                      "expression": "MEASURE(`avg_sales_per_item`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Rata-rata Penjualan per Item"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(avg_sales_per_item)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_outlet_type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "outlet_type",
+                      "expression": "`outlet_type`"
+                    },
+                    {
+                      "name": "measure(total_sales)",
+                      "expression": "MEASURE(`total_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Penjualan per Tipe Outlet"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "outlet_type",
+                  "displayName": "Tipe Outlet",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_sales)",
+                  "displayName": "Total Penjualan",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "outlet_type",
+                  "displayName": "Tipe Outlet",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_location",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "outlet_location_type",
+                      "expression": "`outlet_location_type`"
+                    },
+                    {
+                      "name": "measure(total_sales)",
+                      "expression": "MEASURE(`total_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Penjualan per Tier Lokasi"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "outlet_location_type",
+                  "displayName": "Tier Lokasi",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_sales)",
+                  "displayName": "Total Penjualan",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "outlet_location_type",
+                  "displayName": "Tier Lokasi",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "pie_fat_content",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "measure(total_sales)",
+                      "expression": "MEASURE(`total_sales`)"
+                    },
+                    {
+                      "name": "item_fat_content",
+                      "expression": "`item_fat_content`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Komposisi Penjualan: Low Fat vs Regular"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(total_sales)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Total Penjualan"
+                },
+                "color": {
+                  "fieldName": "item_fat_content",
+                  "displayName": "Kandungan Lemak",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 3,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_top_items",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "top_item_types",
+                  "fields": [
+                    {
+                      "name": "item_type",
+                      "expression": "`item_type`"
+                    },
+                    {
+                      "name": "measure(total_sales)",
+                      "expression": "MEASURE(`total_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Top 10 Kategori Item"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "item_type",
+                  "displayName": "Kategori Item",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_sales)",
+                  "displayName": "Total Penjualan",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "item_type",
+                  "displayName": "Kategori Item",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_establishment_year",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "outlet_establishment_year",
+                      "expression": "`outlet_establishment_year`"
+                    },
+                    {
+                      "name": "measure(total_sales)",
+                      "expression": "MEASURE(`total_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Penjualan per Tahun Berdirinya Outlet"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "outlet_establishment_year",
+                  "displayName": "Tahun Berdiri",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_sales)",
+                  "displayName": "Total Penjualan",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "outlet_establishment_year",
+                  "displayName": "Tahun Berdiri",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "table_top_outlets",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "outlet_identifier",
+                      "expression": "`outlet_identifier`"
+                    },
+                    {
+                      "name": "outlet_type",
+                      "expression": "`outlet_type`"
+                    },
+                    {
+                      "name": "outlet_size",
+                      "expression": "`outlet_size`"
+                    },
+                    {
+                      "name": "outlet_location_type",
+                      "expression": "`outlet_location_type`"
+                    },
+                    {
+                      "name": "measure(unique_items)",
+                      "expression": "MEASURE(`unique_items`)"
+                    },
+                    {
+                      "name": "measure(avg_sales_per_item)",
+                      "expression": "MEASURE(`avg_sales_per_item`)"
+                    },
+                    {
+                      "name": "measure(total_sales)",
+                      "expression": "MEASURE(`total_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Ringkasan Penjualan per Outlet"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "outlet_identifier",
+                    "displayName": "Outlet"
+                  },
+                  {
+                    "fieldName": "outlet_type",
+                    "displayName": "Tipe Outlet"
+                  },
+                  {
+                    "fieldName": "outlet_size",
+                    "displayName": "Ukuran Outlet"
+                  },
+                  {
+                    "fieldName": "outlet_location_type",
+                    "displayName": "Tier Lokasi"
+                  },
+                  {
+                    "fieldName": "measure(unique_items)",
+                    "displayName": "unique_items"
+                  },
+                  {
+                    "fieldName": "measure(avg_sales_per_item)",
+                    "displayName": "avg_sales_per_item"
+                  },
+                  {
+                    "fieldName": "measure(total_sales)",
+                    "displayName": "total_sales"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 15,
+            "width": 12,
+            "height": 7
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter_outlet_type",
+            "queries": [
+              {
+                "name": "dashboards/01f20352a2cc1a7095dd377919fbef11/datasets/01f20352e86a10a4a373a894a6c007ad_outlet_type",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "outlet_type",
+                      "expression": "`outlet_type`"
+                    },
+                    {
+                      "name": "outlet_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Tipe Outlet"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "outlet_type",
+                    "queryName": "dashboards/01f20352a2cc1a7095dd377919fbef11/datasets/01f20352e86a10a4a373a894a6c007ad_outlet_type"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_outlet_size",
+            "queries": [
+              {
+                "name": "dashboards/01f20352a2cc1a7095dd377919fbef11/datasets/01f20352e86a10a4a373a894a6c007ad_outlet_size",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "outlet_size",
+                      "expression": "`outlet_size`"
+                    },
+                    {
+                      "name": "outlet_size_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Ukuran Outlet"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "outlet_size",
+                    "queryName": "dashboards/01f20352a2cc1a7095dd377919fbef11/datasets/01f20352e86a10a4a373a894a6c007ad_outlet_size"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_outlet_location",
+            "queries": [
+              {
+                "name": "dashboards/01f20352a2cc1a7095dd377919fbef11/datasets/01f20352e86a10a4a373a894a6c007ad_outlet_location_type",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "outlet_location_type",
+                      "expression": "`outlet_location_type`"
+                    },
+                    {
+                      "name": "outlet_location_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Tier Lokasi"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "outlet_location_type",
+                    "queryName": "dashboards/01f20352a2cc1a7095dd377919fbef11/datasets/01f20352e86a10a4a373a894a6c007ad_outlet_location_type"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_fat_content",
+            "queries": [
+              {
+                "name": "dashboards/01f20352a2cc1a7095dd377919fbef11/datasets/01f20352e86a10a4a373a894a6c007ad_item_fat_content",
+                "query": {
+                  "datasetName": "sales_silver",
+                  "fields": [
+                    {
+                      "name": "item_fat_content",
+                      "expression": "`item_fat_content`"
+                    },
+                    {
+                      "name": "item_fat_content_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Kandungan Lemak"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "item_fat_content",
+                    "queryName": "dashboards/01f20352a2cc1a7095dd377919fbef11/datasets/01f20352e86a10a4a373a894a6c007ad_item_fat_content"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 1,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
